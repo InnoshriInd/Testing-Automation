@@ -1,0 +1,117 @@
+name: Smoke Tests
+
+# Runs the @smoke suite (UI + API) against a deployed environment.
+#
+# Required repository SECRETS:  TEST_USERNAME, TEST_PASSWORD, TEST_OTP
+# Required repository VARIABLES: BASE_URL (e.g. https://qa.example.com), API_URL (e.g. https://qa-api.example.com/api)
+# Optional VARIABLES:            DATA_CENTERS, ROOT_DESIGNATION, DASHBOARD_LOOKBACK_DAYS, RUNNER
+#
+# NOTE: GitHub-hosted runners cannot reach https://localhost. Point BASE_URL/API_URL at a
+# reachable environment, or set the RUNNER variable to a self-hosted runner label that can
+# reach the app (e.g. "self-hosted").
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which suite to run
+        type: choice
+        options: [smoke, full]
+        default: smoke
+  schedule:
+    - cron: '30 2 * * 1-5' # 08:00 IST, Mon-Fri
+
+permissions:
+  contents: read
+  checks: write # test summary
+
+# The app allows one active session per user: never run two jobs against the same account at once.
+concurrency:
+  group: e2e-${{ vars.BASE_URL || 'default' }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Playwright ${{ github.event.inputs.suite || 'smoke' }} tests
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      TZ: Asia/Kolkata # the dashboard filters by local calendar day
+      BASE_URL: ${{ vars.BASE_URL }}
+      API_URL: ${{ vars.API_URL }}
+      TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      TEST_OTP: ${{ secrets.TEST_OTP }}
+      DATA_CENTERS: ${{ vars.DATA_CENTERS }}
+      ROOT_DESIGNATION: ${{ vars.ROOT_DESIGNATION }}
+      DASHBOARD_LOOKBACK_DAYS: ${{ vars.DASHBOARD_LOOKBACK_DAYS }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required configuration
+        run: |
+          missing=""
+          for v in BASE_URL API_URL TEST_USERNAME TEST_PASSWORD TEST_OTP; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets/variables:$missing"
+            exit 1
+          fi
+        shell: bash
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run smoke tests
+        if: ${{ github.event.inputs.suite != 'full' }}
+        run: npx playwright test -c playwright.smoke.config.ts
+
+      - name: Run full regression
+        if: ${{ github.event.inputs.suite == 'full' }}
+        run: npx playwright test
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload traces and screenshots
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7
+
+      - name: Publish test summary
+        if: ${{ !cancelled() }}
+        uses: dorny/test-reporter@v1
+        with:
+          name: Playwright results
+          path: test-results/junit.xml
+          reporter: java-junit
+          fail-on-error: false
