@@ -33,7 +33,11 @@ export default defineConfig<TestOptions>({
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    ...devices['Desktop Chrome'],
+    channel: 'chrome',
+    viewport: null,
+    launchOptions: {
+      args: ['--start-maximized'],
+    },
   },
 
   projects: [
