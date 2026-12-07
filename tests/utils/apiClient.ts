@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { newApiContext } from './authUtils';
 import * as payloads from './dashboardPayloads';
+import * as homePayloads from './homePayloads';
 
 /**
  * Thin typed wrapper around the app's REST API. Holds an authenticated
@@ -37,6 +38,26 @@ export class ApiClient {
   assetBenchmarks = (designation: string) =>
     this.request.get(`LeaseTable/GetAssetWithBenchmarks/${encodeURIComponent(designation)}`);
   dataCenterDesignations = () => this.request.get('machines/distinct-datacenter-designations');
+
+  // --- Home page (`/dashboard`) ------------------------------------------
+  homeConsumptionData = (
+    fromDate: string,
+    toDate: string,
+    options?: homePayloads.HomeConsumptionOptions,
+  ) =>
+    this.request.post('consumption/consumptiondata', {
+      data: homePayloads.homeConsumptionData(fromDate, toDate, options),
+    });
+  combinedKpis = (
+    fromDate: string,
+    toDate: string,
+    requestedKpis: readonly string[] = homePayloads.HOME_REQUESTED_KPIS,
+    isFiltered = true,
+  ) =>
+    this.request.post('Dashboard/combinedKpis', {
+      data: homePayloads.homeCombinedKpis(fromDate, toDate, requestedKpis, isFiltered),
+    });
+  menuItemsMe = () => this.request.get('MenuItem/me');
 }
 
 /** Asserts a 2xx response and returns its parsed JSON body. */

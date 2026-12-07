@@ -1,0 +1,31 @@
+{
+  "fromDate": "2026-12-07T00:00:00.000Z",
+  "toDate": "2026-12-07T23:59:59.999Z",
+  "objectProperties": [
+    {
+      "name": "DTACNTRVW:DTACNTRVW",
+      "descriptor": "DataCenterView",
+      "level": 0,
+      "objectId": "DTACNTRVW:DTACNTRVW",
+      "designationId": "DTACNTRVW:DTACNTRVW"
+    }
+  ],
+  "viewName": "DataCenterView",
+  "recorded": true,
+  "expectedResponse": {
+    "totalDataPoints": 1,
+    "overallPUE": 0,
+    "amchartDataPoints": [
+      {
+        "0V": 100511.3,
+        "key": "1796581800000"
+      }
+    ]
+  },
+  "expectedMetrics": {
+    "dataPointsCount": 1,
+    "energyTotal": 100511.3,
+    "overallPUE": 0,
+    "co2Tons": 82.4193
+  }
+}
