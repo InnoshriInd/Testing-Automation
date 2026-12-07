@@ -18,6 +18,7 @@ export class LoginPage {
   readonly otpHeading: Locator;
   readonly otpSubmitButton: Locator;
   readonly resendOtpButton: Locator;
+  readonly homeWelcomeHeading: Locator;
 
   // Shown when the account already has an active session elsewhere (single-session policy).
   readonly sessionActiveDialog: Locator;
@@ -38,6 +39,7 @@ export class LoginPage {
     this.otpHeading = page.getByRole('heading', { name: 'OTP Verification' });
     this.otpSubmitButton = page.getByRole('button', { name: 'Submit', exact: true });
     this.resendOtpButton = page.getByRole('button', { name: 'Resend OTP' });
+    this.homeWelcomeHeading = page.getByRole('heading', { name: /Welcome back/ });
 
     this.sessionActiveDialog = page.getByRole('dialog').filter({ hasText: 'Session Already Active' });
     this.terminateOtherSessionButton = this.sessionActiveDialog.getByRole('button', { name: 'Yes', exact: true });
@@ -91,10 +93,22 @@ export class LoginPage {
     await expect(this.otpHeading).toBeVisible();
   }
 
-  /** Full login: credentials + (optional session takeover) + OTP. */
+  /**
+   * Full login: credentials + optional session takeover + OTP (if MFA is enabled
+   * for the user; environments with MFA disabled land directly on Home).
+   */
   async login(username: string, password: string, otp: string) {
     await this.submitCredentials(username, password);
-    await this.proceedToOtp();
-    await this.enterOtp(otp);
+    const nextStep = this.otpHeading.or(this.sessionActiveDialog).or(this.homeWelcomeHeading);
+    await expect(nextStep).toBeVisible();
+
+    if (await this.sessionActiveDialog.isVisible()) {
+      await this.terminateOtherSessionButton.click();
+      await expect(this.otpHeading.or(this.homeWelcomeHeading)).toBeVisible();
+    }
+
+    if (await this.otpHeading.isVisible()) {
+      await this.enterOtp(otp);
+    }
   }
 }

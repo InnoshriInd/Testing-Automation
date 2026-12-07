@@ -5,8 +5,8 @@ import type { TestOptions } from './tests/fixtures/fixtures';
 /**
  * Project graph (the app allows ONE active session per user, so order matters):
  *
- *   setup ──► api ─┐
- *     │     └► ui ─┴─► login        (login tests take over / end the session)
+ *   setup ──► api ──────────────┐
+ *     │     └► home ──► ui ─────┴─► login   (login tests take over / end the session)
  *     └─ teardown (logs the shared session out once everything above is done)
  *
  * Smoke run:  npx playwright test --grep @smoke
@@ -57,10 +57,16 @@ export default defineConfig<TestOptions>({
       dependencies: ['setup'],
     },
     {
+      name: 'home',
+      testMatch: /ui[\\/]home\.spec\.ts/,
+      dependencies: ['setup'],
+      use: { storageState: authFiles.storageState, restoreSession: true },
+    },
+    {
       name: 'ui',
       testMatch: /ui[\\/].*\.spec\.ts/,
-      testIgnore: /login\.spec\.ts/,
-      dependencies: ['setup'],
+      testIgnore: [/login\.spec\.ts/, /home\.spec\.ts/],
+      dependencies: ['setup', 'home'],
       use: { storageState: authFiles.storageState, restoreSession: true },
     },
     {

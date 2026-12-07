@@ -1,4 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { envConfig } from '../../config/env.config';
+
+export const COMPULSORY_HOME_CARD_IDS = ['energy', 'equipments', 'workorders', 'escalatedActivities'] as const;
+export type CompulsoryHomeCardId = (typeof COMPULSORY_HOME_CARD_IDS)[number];
 
 /** Landing page shown after login (#/). */
 export class HomePage {
@@ -7,6 +11,7 @@ export class HomePage {
   readonly profileButton: Locator;
   readonly logoutMenuItem: Locator;
   readonly confirmLogoutButton: Locator;
+  readonly metricCards: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -18,11 +23,33 @@ export class HomePage {
       .filter({ visible: true });
     this.logoutMenuItem = page.getByRole('menuitem', { name: 'Logout' });
     this.confirmLogoutButton = page.getByRole('dialog').getByRole('button', { name: 'Logout', exact: true });
+    this.metricCards = page.locator('[id^="home-metric-card-"]');
+  }
+
+  metricCard(cardId: string): Locator {
+    return this.page.locator(`#home-metric-card-${cardId}`);
+  }
+
+  metricCardTitle(cardOrId: string | Locator): Locator {
+    return typeof cardOrId === 'string'
+      ? this.page.locator(`#home-metric-title-${cardOrId}`)
+      : cardOrId.locator('[id^="home-metric-title-"]');
+  }
+
+  metricCardValue(cardOrId: string | Locator): Locator {
+    return typeof cardOrId === 'string'
+      ? this.page.locator(`#home-metric-value-${cardOrId}`)
+      : cardOrId.locator('[id^="home-metric-value-"]');
+  }
+
+  async open() {
+    await this.page.goto('/#/');
+    await expect(this.welcomeHeading).toBeVisible({ timeout: envConfig.timeouts.appLoad });
   }
 
   async expectLoaded() {
     await expect(this.page).toHaveURL(/#\/$/);
-    await expect(this.welcomeHeading).toBeVisible();
+    await expect(this.welcomeHeading).toBeVisible({ timeout: envConfig.timeouts.appLoad });
   }
 
   async logout() {
