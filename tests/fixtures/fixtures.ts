@@ -2,6 +2,7 @@ import { test as base, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { HomePage } from '../pages/HomePage';
 import { DeepdivePage } from '../pages/DeepdivePage';
+import { RealTimeMonitoringPage } from '../pages/RealTimeMonitoringPage';
 import { ApiClient } from '../utils/apiClient';
 import { loadSession, type SavedSession } from '../utils/authUtils';
 
@@ -18,6 +19,7 @@ type TestFixtures = {
   loginPage: LoginPage;
   homePage: HomePage;
   deepdivePage: DeepdivePage;
+  realTimeMonitoringPage: RealTimeMonitoringPage;
 };
 
 type WorkerFixtures = {
@@ -62,6 +64,7 @@ export const test = base.extend<TestOptions & TestFixtures, WorkerFixtures>({
   loginPage: async ({ page }, use) => use(new LoginPage(page)),
   homePage: async ({ page }, use) => use(new HomePage(page)),
   deepdivePage: async ({ page }, use) => use(new DeepdivePage(page)),
+  realTimeMonitoringPage: async ({ page }, use) => use(new RealTimeMonitoringPage(page)),
 });
 
 export { expect };
