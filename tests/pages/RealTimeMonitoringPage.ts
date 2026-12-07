@@ -16,6 +16,14 @@ export class RealTimeMonitoringPage {
   readonly outOfSyncBtn: Locator;
   readonly meterTable: Locator;
   readonly meterRows: Locator;
+  readonly clearSelectionButton: Locator;
+  readonly historicalDataButton: Locator;
+  readonly showLiveDataButton: Locator;
+  readonly durationSelect: Locator;
+  readonly historicalSection: Locator;
+  readonly historicalTable: Locator;
+  readonly historicalRows: Locator;
+  readonly historicalEmptyMessage: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -31,6 +39,14 @@ export class RealTimeMonitoringPage {
     this.outOfSyncBtn = page.locator('#rtm-metric-out-of-sync');
     this.meterTable = page.locator('#rtm-meter-table');
     this.meterRows = this.meterTable.locator('tbody tr');
+    this.clearSelectionButton = page.getByRole('button', { name: 'Clear Selection' });
+    this.historicalDataButton = page.getByRole('button', { name: 'Historical Data' });
+    this.showLiveDataButton = page.getByRole('button', { name: 'Show Live Data' });
+    this.durationSelect = page.getByRole('combobox', { name: 'Duration' });
+    this.historicalSection = page.locator('app-historical-equipment-series-data');
+    this.historicalTable = this.historicalSection.getByRole('table');
+    this.historicalRows = this.historicalTable.locator('tbody tr');
+    this.historicalEmptyMessage = this.historicalSection.getByText('No historical data available for the selected period.');
   }
 
   async open() {
@@ -49,6 +65,58 @@ export class RealTimeMonitoringPage {
     await expect(this.rootNodeCheckbox).toBeChecked();
     await expect(this.meterTable).toBeVisible({ timeout: envConfig.timeouts.api });
     await expect(this.meterRows.first()).toBeVisible({ timeout: envConfig.timeouts.api });
+  }
+
+  /**
+   * Clears any current selection, expands down the first branch of the asset tree using
+   * ARIA `treeitem` levels (`1 -> 2 -> 3 -> targetLevel`), selects the first equipment node,
+   * waits for its rows to load, and returns its display text.
+   */
+  async selectFirstEquipmentNode(targetLevel = 4): Promise<string> {
+    await this.clearSelectionButton.click();
+
+    for (let level = 1; level < targetLevel; level++) {
+      const nextLevelNodes = this.page.locator(`app-treecontrol [role="treeitem"][aria-level="${level + 1}"]`);
+      if ((await nextLevelNodes.count()) === 0) {
+        const parentNode = this.page
+          .locator(`app-treecontrol [role="treeitem"][aria-level="${level}"]`)
+          .first();
+        await expect(parentNode).toBeVisible({ timeout: envConfig.timeouts.api });
+        const toggleBtn = parentNode.getByRole('button', { name: /^Toggle /i }).first();
+        if (await toggleBtn.isVisible()) {
+          await toggleBtn.click();
+          await expect(nextLevelNodes.first()).toBeVisible({ timeout: envConfig.timeouts.api });
+        } else {
+          break;
+        }
+      }
+    }
+
+    const targetLevelNodes = this.page.locator(`app-treecontrol [role="treeitem"][aria-level="${targetLevel}"]`);
+    const equipmentNode = (await targetLevelNodes.count()) > 0 ? targetLevelNodes.first() : this.treeNodes.last();
+
+    await expect(equipmentNode, 'Target equipment node should be visible').toBeVisible({
+      timeout: envConfig.timeouts.api,
+    });
+
+    const checkbox = equipmentNode.getByRole('checkbox');
+    if (!(await checkbox.isChecked())) {
+      await checkbox.check();
+    }
+    await expect(checkbox).toBeChecked();
+    await expect(this.meterRows.first()).toBeVisible({ timeout: envConfig.timeouts.api });
+
+    return ((await equipmentNode.textContent()) ?? '').trim();
+  }
+
+  /** Switches the Historical Data `Duration` dropdown (e.g. Daily -> Monthly). */
+  async selectHistoricalDuration(duration: 'Default' | 'Hourly' | 'Daily' | 'Monthly') {
+    await expect(this.durationSelect).toBeVisible({ timeout: envConfig.timeouts.api });
+    await this.durationSelect.click();
+    const option = this.page.getByRole('option', { name: duration, exact: true });
+    await expect(option).toBeVisible();
+    await option.click();
+    await expect(this.durationSelect).toContainText(duration);
   }
 
   async metricCount(button: Locator): Promise<number> {

@@ -1,4 +1,4 @@
-import type { BrowserContext, Page, Response } from '@playwright/test';
+import type { BrowserContext, Page, Response, Route } from '@playwright/test';
 import { test, expect } from '../fixtures/fixtures';
 import { authFiles, envConfig } from '../../config/env.config';
 import { loadSession } from '../utils/authUtils';
@@ -101,6 +101,66 @@ test.describe('Real-Time Monitoring UI @smoke', () => {
 
     console.log(
       `[Real-Time Monitoring UI] Root selected -> Total=${totalMonitored}, Live=${liveCount}, OutOfSync=${outOfSyncCount}, VisibleRows=${rowCount}`,
+    );
+  });
+
+  test('selecting first equipment node and switching Historical Data Duration to Monthly displays data in table', async () => {
+    const failedResponses: string[] = [];
+    const onResponse = (r: Response) => {
+      if (r.url().startsWith(envConfig.apiURL) && r.status() >= 400) {
+        failedResponses.push(`${r.status()} ${r.url()}`);
+      }
+    };
+    page.on('response', onResponse);
+
+    const selectedEquipment = await rtmPage.selectFirstEquipmentNode();
+
+    // Skip waiting on the slow initial Daily fetch so we only load & validate Monthly.
+    const abortInitialDaily = async (route: Route) => {
+      const postData = route.request().postDataJSON?.() as { reportDurationType?: string } | null;
+      if (postData?.reportDurationType === 'Daily') {
+        await route.abort();
+        return;
+      }
+      await route.continue();
+    };
+    await page.route(/consumption\/consumptiondata/i, abortInitialDaily);
+
+    try {
+      await rtmPage.historicalDataButton.click();
+      await expect(rtmPage.showLiveDataButton).toBeVisible({ timeout: envConfig.timeouts.api });
+
+      const monthlyResponsePromise = page.waitForResponse(
+        (r) =>
+          r.url().startsWith(envConfig.apiURL) &&
+          r.url().includes('consumption/consumptiondata') &&
+          r.request().postDataJSON()?.reportDurationType === 'Monthly',
+        { timeout: envConfig.timeouts.api },
+      );
+      await rtmPage.selectHistoricalDuration('Monthly');
+      const monthlyResponse = await monthlyResponsePromise;
+      expect(monthlyResponse.status()).toBe(200);
+    } finally {
+      await page.unroute(/consumption\/consumptiondata/i, abortInitialDaily);
+    }
+
+    await expect(rtmPage.historicalTable).toBeVisible({ timeout: envConfig.timeouts.api });
+    await expect(rtmPage.historicalRows.first()).toBeVisible({ timeout: envConfig.timeouts.api });
+    await expect(rtmPage.historicalEmptyMessage).toHaveCount(0);
+
+    page.off('response', onResponse);
+    expect(failedResponses, 'Historical Data (Monthly) should load without >= 400 API errors').toEqual([]);
+
+    await expect(rtmPage.historicalTable.locator('thead th').first()).toContainText(/READING DATE/i);
+
+    const rowCount = await rtmPage.historicalRows.count();
+    expect(rowCount, 'Monthly historical data table should display at least 1 row').toBeGreaterThan(0);
+
+    const firstDateCell = ((await rtmPage.historicalRows.first().locator('td').first().textContent()) ?? '').trim();
+    expect(firstDateCell, 'First historical row should have a valid Reading Date').toMatch(/\d{2}-[A-Za-z]{3}-\d{4}/);
+
+    console.log(
+      `[Real-Time Monitoring UI] Historical Data Monthly (${selectedEquipment}) -> VisibleRows=${rowCount}, LatestDate="${firstDateCell}"`,
     );
   });
 });
