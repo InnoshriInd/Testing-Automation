@@ -3,6 +3,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { HomePage } from '../pages/HomePage';
 import { DeepdivePage } from '../pages/DeepdivePage';
 import { RealTimeMonitoringPage } from '../pages/RealTimeMonitoringPage';
+import { AnomaliesPage } from '../pages/AnomaliesPage';
 import { ApiClient } from '../utils/apiClient';
 import { loadSession, type SavedSession } from '../utils/authUtils';
 
@@ -20,6 +21,7 @@ type TestFixtures = {
   homePage: HomePage;
   deepdivePage: DeepdivePage;
   realTimeMonitoringPage: RealTimeMonitoringPage;
+  anomaliesPage: AnomaliesPage;
 };
 
 type WorkerFixtures = {
@@ -65,6 +67,7 @@ export const test = base.extend<TestOptions & TestFixtures, WorkerFixtures>({
   homePage: async ({ page }, use) => use(new HomePage(page)),
   deepdivePage: async ({ page }, use) => use(new DeepdivePage(page)),
   realTimeMonitoringPage: async ({ page }, use) => use(new RealTimeMonitoringPage(page)),
+  anomaliesPage: async ({ page }, use) => use(new AnomaliesPage(page)),
 });
 
 export { expect };

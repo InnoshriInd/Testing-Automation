@@ -5,8 +5,8 @@ import type { TestOptions } from './tests/fixtures/fixtures';
 /**
  * Project graph (the app allows ONE active session per user, so order matters):
  *
- *   setup ──► api ──────────────┐
- *     │     └► home ──► ui ─────┴─► login   (login tests take over / end the session)
+ *   setup ──► api ────────────────────────────────────────────────────┐
+ *     │     └► home ──► real-time-monitoring ──► anomalies ──► ui ──┴─► login   (login tests take over / end the session)
  *     └─ teardown (logs the shared session out once everything above is done)
  *
  * Smoke run:  npx playwright test --grep @smoke
@@ -63,10 +63,22 @@ export default defineConfig<TestOptions>({
       use: { storageState: authFiles.storageState, restoreSession: true },
     },
     {
+      name: 'real-time-monitoring',
+      testMatch: /ui[\\/]real-time-monitoring\.spec\.ts/,
+      dependencies: ['setup', 'home'],
+      use: { storageState: authFiles.storageState, restoreSession: true },
+    },
+    {
+      name: 'anomalies',
+      testMatch: /ui[\\/]anomalies\.spec\.ts/,
+      dependencies: ['setup', 'real-time-monitoring'],
+      use: { storageState: authFiles.storageState, restoreSession: true },
+    },
+    {
       name: 'ui',
       testMatch: /ui[\\/].*\.spec\.ts/,
-      testIgnore: [/login\.spec\.ts/, /home\.spec\.ts/],
-      dependencies: ['setup', 'home'],
+      testIgnore: [/login\.spec\.ts/, /home\.spec\.ts/, /real-time-monitoring\.spec\.ts/, /anomalies\.spec\.ts/],
+      dependencies: ['setup', 'home', 'real-time-monitoring', 'anomalies'],
       use: { storageState: authFiles.storageState, restoreSession: true },
     },
     {
