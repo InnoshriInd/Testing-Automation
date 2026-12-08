@@ -10,7 +10,7 @@ import type { TestOptions } from './tests/fixtures/fixtures';
  *
  *   npx playwright test -c playwright.smoke.config.ts
  */
-const INFRA_PROJECTS = new Set(['setup', 'teardown']);
+const INFRA_PROJECTS = new Set(['setup', 'teardown', 'ui-gate']);
 
 export default defineConfig<TestOptions>({
   ...baseConfig,

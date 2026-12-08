@@ -5,9 +5,12 @@ import type { TestOptions } from './tests/fixtures/fixtures';
 /**
  * Project graph (the app allows ONE active session per user, so order matters):
  *
- *   setup ──► api ────────────────────────────────────────────────────┐
- *     │     └► home ──► real-time-monitoring ──► anomalies ──► ui ──┴─► login   (login tests take over / end the session)
+ *   setup ──► api ─────┐
+ *     │     ├► ui ──────┤   (ui = home → real-time-monitoring → anomalies → dashboard → equipment-dashboard,
+ *     │     └► ui-gate ─┴─► login        in tests/ui/ordered.list.ts; a failure does not skip the rest)
  *     └─ teardown (logs the shared session out once everything above is done)
+ *
+ * login depends only on ui-gate, so it waits for api + ui to finish but still runs if they fail.
  *
  * Smoke run:  npx playwright test --grep @smoke
  * See https://playwright.dev/docs/test-configuration.
@@ -57,35 +60,27 @@ export default defineConfig<TestOptions>({
       dependencies: ['setup'],
     },
     {
-      name: 'home',
-      testMatch: /ui[\\/]home\.spec\.ts/,
+      /* All shared-session UI suites, in the order listed in tests/ui/ordered.list.ts
+       * (home -> real-time-monitoring -> anomalies -> dashboard -> equipment-dashboard).
+       * One project, so a failing suite does not skip the ones after it.
+       * testMatch must match ONLY the list file, otherwise every spec would run twice. */
+      name: 'ui',
+      testMatch: /ui[\\/]ordered\.list\.ts$/,
       dependencies: ['setup'],
       use: { storageState: authFiles.storageState, restoreSession: true },
     },
     {
-      name: 'real-time-monitoring',
-      testMatch: /ui[\\/]real-time-monitoring\.spec\.ts/,
-      dependencies: ['setup', 'home'],
-      use: { storageState: authFiles.storageState, restoreSession: true },
-    },
-    {
-      name: 'anomalies',
-      testMatch: /ui[\\/]anomalies\.spec\.ts/,
-      dependencies: ['setup', 'real-time-monitoring'],
-      use: { storageState: authFiles.storageState, restoreSession: true },
-    },
-    {
-      name: 'ui',
-      testMatch: /ui[\\/].*\.spec\.ts/,
-      testIgnore: [/login\.spec\.ts/, /home\.spec\.ts/, /real-time-monitoring\.spec\.ts/, /anomalies\.spec\.ts/],
-      dependencies: ['setup', 'home', 'real-time-monitoring', 'anomalies'],
-      use: { storageState: authFiles.storageState, restoreSession: true },
+      /* Ordering gate: same phase as api/ui, always passes. `login` depends on this instead of
+       * api/ui, so it still waits for them to finish but is not skipped when they fail. */
+      name: 'ui-gate',
+      testMatch: /setup[\\/]ui-gate\.setup\.ts/,
+      dependencies: ['setup'],
     },
     {
       /* Tests that log in/out themselves - must run after the shared-session suites. */
       name: 'login',
       testMatch: [/ui[\\/]login\.spec\.ts/, /api[\\/]auth-flow\.api\.spec\.ts/],
-      dependencies: ['api', 'ui'],
+      dependencies: ['ui-gate'],
     },
   ],
 });
