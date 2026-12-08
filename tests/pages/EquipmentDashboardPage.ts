@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { envConfig } from '../../config/env.config';
 import { ddmmyyyy } from '../utils/dateUtils';
+import { SideNav } from './SideNav';
 
 export const CORE_EQUIPMENT_KPI_IDS = [
   'total-equipment',
@@ -56,7 +57,8 @@ export class EquipmentDashboardPage {
   }
 
   async open() {
-    await this.page.goto('/#/new-equipment-dashboard');
+    await this.page.goto('/#/');
+    await new SideNav(this.page).open('dashboard', 'new-equipment-dashboard', 'asset-health');
     await expect(this.pageTitle).toBeVisible({ timeout: envConfig.timeouts.appLoad });
     await expect(this.applyButton).toBeVisible({ timeout: envConfig.timeouts.appLoad });
   }

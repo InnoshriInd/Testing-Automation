@@ -6,7 +6,7 @@ import type { TestOptions } from './tests/fixtures/fixtures';
  * Project graph (the app allows ONE active session per user, so order matters):
  *
  *   setup ──► api ─────┐
- *     │     ├► ui ──────┤   (ui = home → real-time-monitoring → anomalies → dashboard → equipment-dashboard,
+ *     │     ├► ui ──────┤   (ui = home → real-time-monitoring → anomalies → equipment-dashboard → hvac-commands → dashboard,
  *     │     └► ui-gate ─┴─► login        in tests/ui/ordered.list.ts; a failure does not skip the rest)
  *     └─ teardown (logs the shared session out once everything above is done)
  *
@@ -61,7 +61,7 @@ export default defineConfig<TestOptions>({
     },
     {
       /* All shared-session UI suites, in the order listed in tests/ui/ordered.list.ts
-       * (home -> real-time-monitoring -> anomalies -> dashboard -> equipment-dashboard).
+       * (home -> real-time-monitoring -> anomalies -> equipment-dashboard -> hvac-commands -> dashboard).
        * One project, so a failing suite does not skip the ones after it.
        * testMatch must match ONLY the list file, otherwise every spec would run twice. */
       name: 'ui',
