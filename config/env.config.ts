@@ -43,9 +43,9 @@ export const envConfig = {
 
   timeouts: {
     /** Cold load of the un-optimised dev bundle in a fresh browser context. */
-    appLoad: Number(env.APP_LOAD_TIMEOUT ?? 90_000),
-    /** Waiting for a dashboard API call to come back (getCentralData alone can take 30s+ on dev). */
-    api: Number(env.API_TIMEOUT ?? 90_000),
+    appLoad: Number(env.APP_LOAD_TIMEOUT ?? 30_000),
+    /** Max wait for API calls and data to show on screen. */
+    api: Number(env.API_TIMEOUT ?? 15_000),
   },
 
   /** Where the setup project stores the shared, logged-in session. */

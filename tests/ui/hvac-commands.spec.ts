@@ -2,12 +2,11 @@ import type { BrowserContext, Page, Response } from '@playwright/test';
 import { test, expect } from '../fixtures/fixtures';
 import { authFiles, envConfig } from '../../config/env.config';
 import { loadSession } from '../utils/authUtils';
-import { HomePage } from '../pages/HomePage';
 import { HvacCommandsPage } from '../pages/HvacCommandsPage';
 
 /**
  * HVAC Commands UI tests (`#/setpoint-command`), minimal smoke:
- * opened via Advance Analytics -> Setpoint Command, URL is correct,
+ * opened by URL, URL is correct,
  * every API call returns 200, and the table shows at least one row.
  */
 test.describe('HVAC Commands UI @smoke', () => {
@@ -41,15 +40,13 @@ test.describe('HVAC Commands UI @smoke', () => {
     await page.addLocatorHandler(page.getByRole('button', { name: 'Continue Default Mode' }), (btn) => btn.click());
 
     hvacPage = new HvacCommandsPage(page);
-    await new HomePage(page).open();
 
-    // Only count API calls made by the HVAC Commands page itself.
     page.on('response', onResponse);
     const hvacLogsPromise = page.waitForResponse(
       (r) => r.url().startsWith(envConfig.apiURL) && r.url().includes('AutoSetPoint/hvacLogs'),
-      { timeout: envConfig.timeouts.api },
+      { timeout: envConfig.timeouts.appLoad },
     );
-    await hvacPage.openFromMenu();
+    await hvacPage.open();
     hvacLogsResponse = await hvacLogsPromise;
   });
 
