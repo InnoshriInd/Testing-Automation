@@ -29,6 +29,18 @@ export const envConfig = {
     dataCenters: (env.DATA_CENTERS ?? 'PRE:PRE.ARA,PRE:PRE.PNGA').split(','),
   },
 
+  /** Advanced Analytics -> Analysis tab (Trend Analysis / Consumption). Change these to test other data. */
+  advancedAnalytics: {
+    fromDate: '2026-12-01',  //YYYY-MM-DD
+    toDate: '2026-12-07',   //YYYY-MM-DD
+    nodeName: 'Chiller-MDC1003',
+    puePredictNodeName: 'Mumbai DC 1',
+    vibrationView: 'ModbusView',
+    vibrationNodeName: '868221079947910',
+    whatIfNodeName: 'Chiller-MDC1003',
+    resultTimeout: 15_000,  //in milliseconds, 
+  },
+
   timeouts: {
     /** Cold load of the un-optimised dev bundle in a fresh browser context. */
     appLoad: Number(env.APP_LOAD_TIMEOUT ?? 90_000),

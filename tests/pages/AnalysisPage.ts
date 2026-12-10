@@ -118,15 +118,16 @@ export class AnalysisPage {
    * then ticks that node. Returns the node's full label.
    */
   async selectNode(name: string): Promise<string> {
-    await this.searchAssetInput.fill(name, { force: true });
-    await expect(this.searchAssetInput).toHaveValue(name);
     const node = this.treeNode(name);
-    await expect(node, `Tree node "${name}" should appear after searching`).toBeVisible({
-      timeout: envConfig.timeouts.api,
-    });
     const checkbox = node.getByRole('checkbox').first();
-    if (!(await checkbox.isChecked())) await checkbox.click();
-    await expect(checkbox).toBeChecked();
+    // Retried: the tree can reload after the search (e.g. What-If tab) and drop the found node.
+    await expect(async () => {
+      await this.searchAssetInput.fill('', { force: true });
+      await this.searchAssetInput.fill(name, { force: true });
+      await expect(node, `Tree node "${name}" should appear after searching`).toBeVisible({ timeout: 10_000 });
+      if (!(await checkbox.isChecked())) await checkbox.click({ timeout: 5_000 });
+      await expect(checkbox).toBeChecked({ timeout: 5_000 });
+    }).toPass({ timeout: envConfig.timeouts.api });
     return this.nodeLabel(node);
   }
 
