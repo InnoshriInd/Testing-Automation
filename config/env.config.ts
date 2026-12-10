@@ -29,6 +29,11 @@ export const envConfig = {
     dataCenters: (env.DATA_CENTERS ?? 'PRE:PRE.ARA,PRE:PRE.PNGA').split(','),
   },
 
+  /** Real-Time Monitoring -> Historical Data (Monthly); dates are the app's default (last 7 days). */
+  realTimeMonitoring: {
+    nodeName: 'Chiller-MDC1003',
+  },
+
   /** Advanced Analytics -> Analysis tab (Trend Analysis / Consumption). Change these to test other data. */
   advancedAnalytics: {
     fromDate: '2026-12-01',  //YYYY-MM-DD

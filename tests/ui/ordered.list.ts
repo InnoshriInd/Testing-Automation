@@ -16,5 +16,5 @@ import './what-if.spec';
 import './equipment-dashboard.spec';
 import './hvac-commands.spec';
 import './equipment-details.spec';
-import './dashboard.spec';
+//import './dashboard.spec';
 

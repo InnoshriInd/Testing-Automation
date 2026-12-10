@@ -3,6 +3,9 @@ import { test, expect } from '../fixtures/fixtures';
 import { authFiles, envConfig } from '../../config/env.config';
 import { loadSession } from '../utils/authUtils';
 import { RealTimeMonitoringPage } from '../pages/RealTimeMonitoringPage';
+import { AnalysisPage } from '../pages/AnalysisPage';
+
+const RTM = envConfig.realTimeMonitoring;
 
 /**
  * Real-Time Monitoring UI tests (`#/real-time-monitoring`).
@@ -104,7 +107,7 @@ test.describe('Real-Time Monitoring UI @smoke', () => {
     );
   });
 
-  test('selecting first equipment node and switching Historical Data Duration to Monthly displays data in table', async () => {
+  test('selecting the configured node and switching Historical Data Duration to Monthly displays data in table', async () => {
     const failedResponses: string[] = [];
     const onResponse = (r: Response) => {
       if (r.url().startsWith(envConfig.apiURL) && r.status() >= 400) {
@@ -113,7 +116,11 @@ test.describe('Real-Time Monitoring UI @smoke', () => {
     };
     page.on('response', onResponse);
 
-    const selectedEquipment = await rtmPage.selectFirstEquipmentNode();
+    // Dates stay at the app's default (last 7 days up to today).
+    const filters = new AnalysisPage(page);
+    await rtmPage.clearSelectionButton.click();
+    const selectedEquipment = await filters.selectNode(RTM.nodeName);
+    await expect(rtmPage.meterRows.first()).toBeVisible({ timeout: envConfig.timeouts.api });
 
     // Skip waiting on the slow initial Daily fetch so we only load & validate Monthly.
     const abortInitialDaily = async (route: Route) => {

@@ -67,48 +67,6 @@ export class RealTimeMonitoringPage {
     await expect(this.meterRows.first()).toBeVisible({ timeout: envConfig.timeouts.api });
   }
 
-  /**
-   * Clears any current selection, expands down the first branch of the asset tree using
-   * ARIA `treeitem` levels (`1 -> 2 -> 3 -> targetLevel`), selects the first equipment node,
-   * waits for its rows to load, and returns its display text.
-   */
-  async selectFirstEquipmentNode(targetLevel = 4): Promise<string> {
-    await this.clearSelectionButton.click();
-
-    for (let level = 1; level < targetLevel; level++) {
-      const nextLevelNodes = this.page.locator(`app-treecontrol [role="treeitem"][aria-level="${level + 1}"]`);
-      if ((await nextLevelNodes.count()) === 0) {
-        const parentNode = this.page
-          .locator(`app-treecontrol [role="treeitem"][aria-level="${level}"]`)
-          .first();
-        await expect(parentNode).toBeVisible({ timeout: envConfig.timeouts.api });
-        const toggleBtn = parentNode.getByRole('button', { name: /^Toggle /i }).first();
-        if (await toggleBtn.isVisible()) {
-          await toggleBtn.click();
-          await expect(nextLevelNodes.first()).toBeVisible({ timeout: envConfig.timeouts.api });
-        } else {
-          break;
-        }
-      }
-    }
-
-    const targetLevelNodes = this.page.locator(`app-treecontrol [role="treeitem"][aria-level="${targetLevel}"]`);
-    const equipmentNode = (await targetLevelNodes.count()) > 0 ? targetLevelNodes.first() : this.treeNodes.last();
-
-    await expect(equipmentNode, 'Target equipment node should be visible').toBeVisible({
-      timeout: envConfig.timeouts.api,
-    });
-
-    const checkbox = equipmentNode.getByRole('checkbox');
-    if (!(await checkbox.isChecked())) {
-      await checkbox.check();
-    }
-    await expect(checkbox).toBeChecked();
-    await expect(this.meterRows.first()).toBeVisible({ timeout: envConfig.timeouts.api });
-
-    return ((await equipmentNode.textContent()) ?? '').trim();
-  }
-
   /** Switches the Historical Data `Duration` dropdown (e.g. Daily -> Monthly). */
   async selectHistoricalDuration(duration: 'Default' | 'Hourly' | 'Daily' | 'Monthly') {
     await expect(this.durationSelect).toBeVisible({ timeout: envConfig.timeouts.api });
