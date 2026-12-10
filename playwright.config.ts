@@ -35,7 +35,7 @@ export default defineConfig<TestOptions>({
     /* The Angular dev server uses a self-signed certificate. */
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
+    screenshot: 'on',
     channel: 'chrome',
     viewport: null,
     launchOptions: {
