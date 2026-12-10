@@ -41,6 +41,13 @@ export const envConfig = {
     toDate: '2026-12-07',    //YYYY-MM-DD
   },
 
+  /** Equipment Details / 360° view (#/machine/equipment-health). */
+  equipmentDetails: {
+    equipmentName: 'Chiller-MDC1001',
+    aiAlertsFromDate: '2026-01-01',  //YYYY-MM-DD
+    aiAlertsToDate: '2026-12-08',    //YYYY-MM-DD
+  },
+
   /** Real-Time Monitoring -> Historical Data (Monthly); dates are the app's default (last 7 days). */
   realTimeMonitoring: {
     nodeName: 'Chiller-MDC1003',

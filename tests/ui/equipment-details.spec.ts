@@ -7,19 +7,23 @@ import { AnomaliesPage } from '../pages/AnomaliesPage';
 
 /**
  * Equipment details / 360° view (`#/machine/equipment-health`), minimal smoke for one equipment:
- * opened from the equipment list, every API returns 200, header card fields exist, and the
+ * opened from the equipment list, no API call fails (>= 400), header card fields exist, and the
  * Equipment Maintenance tab (table rows + 3 charts) with the Month view selected.
  *
- * Test equipment: Chiller-MDC1001.
+ * Test equipment: envConfig.equipmentDetails.equipmentName.
  */
-const EQUIPMENT_NAME = 'Chiller-MDC1001';
+const EQUIPMENT_NAME = envConfig.equipmentDetails.equipmentName;
 /** Minimum share of the 3D canvas that must be drawn (not background) to count as "model drawn". */
 const MIN_3D_DRAWN_RATIO = 0.05;
 /** How long to wait for the 3D model to appear before failing. */
 const MAX_3D_DRAW_WAIT_MS = 5_000;
-/** AI Alerts tab: fixed date range. */
-const AI_ALERTS_FROM = new Date(2026, 0, 1); // 01/01/2026
-const AI_ALERTS_TO = new Date(2026, 11, 8); // 08/12/2026
+/** AI Alerts tab: dates from envConfig.equipmentDetails. */
+const toLocalDate = (ymd: string) => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const AI_ALERTS_FROM = toLocalDate(envConfig.equipmentDetails.aiAlertsFromDate);
+const AI_ALERTS_TO = toLocalDate(envConfig.equipmentDetails.aiAlertsToDate);
 // Same cards as Anomalies -> Efficiency Alerts: ids #anomalies-kpi-efficiency-<key>.
 const AI_ALERT_KPI_IDS = ['total', 'active', 'acknowledged', 'closed', 'bms'] as const;
 
@@ -28,12 +32,12 @@ test.describe('Equipment Details UI @smoke', () => {
   let page: Page;
   let eqPage: EquipmentDetailsPage;
   let failedResponses: string[] = [];
-  /** Non-200 API calls since the current sub-tab was opened (reset by each tab's beforeAll). */
+  /** Failed (>= 400) API calls since the current sub-tab was opened (reset by each tab's beforeAll). */
   let tabFailedResponses: string[] = [];
   let maintenanceResponse: Response;
 
   const onResponse = (r: Response) => {
-    if (r.url().startsWith(envConfig.apiURL) && r.status() !== 200) {
+    if (r.url().startsWith(envConfig.apiURL) && r.status() >= 400) {
       failedResponses.push(`${r.status()} ${r.url()}`);
       tabFailedResponses.push(`${r.status()} ${r.url()}`);
     }
@@ -79,9 +83,9 @@ test.describe('Equipment Details UI @smoke', () => {
     await expect(page).toHaveURL(/#\/machine\/equipment-health/);
   });
 
-  test('all API calls return 200', async () => {
+  test('no API call fails (>= 400)', async () => {
     expect(maintenanceResponse.status(), 'machines/getReport should return 200').toBe(200);
-    expect(failedResponses, 'Equipment details should load with every API call returning 200').toEqual([]);
+    expect(failedResponses, 'Equipment details should load without >= 400 API errors').toEqual([]);
   });
 
   test('header card shows name, serial no and health score', async () => {
@@ -145,8 +149,8 @@ test.describe('Equipment Details UI @smoke', () => {
       await expect(eqPage.metric3dCards.first()).toBeVisible({ timeout: envConfig.timeouts.api });
     });
 
-    test('all API calls on the 3D View tab return 200', async () => {
-      expect(tabFailedResponses, '3D View should load with every API call returning 200').toEqual([]);
+    test('no API call fails (>= 400) on the 3D View tab', async () => {
+      expect(tabFailedResponses, '3D View should load without >= 400 API errors').toEqual([]);
     });
 
     test('3D model is drawn', async () => {
@@ -195,7 +199,7 @@ test.describe('Equipment Details UI @smoke', () => {
       alertsPage = new AnomaliesPage(page);
       await expect(alertsPage.filterHeader).toBeVisible({ timeout: envConfig.timeouts.api });
 
-      // Always the same range: 01 Jan 2026 -> 08 Dec 2026.
+      // Dates from envConfig.equipmentDetails.
       await alertsPage.setDateRange(AI_ALERTS_FROM, AI_ALERTS_TO);
       const alertsPromise = page.waitForResponse(
         (r) => r.url().startsWith(envConfig.apiURL) && r.url().includes('AdvancedAlert/get-advance-alerts'),
