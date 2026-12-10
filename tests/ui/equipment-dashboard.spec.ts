@@ -15,12 +15,14 @@ import {
  * KPI cards visible & non-negative, 4 charts rendered (skeletons gone), and
  * all tables visible (with data rows for populated tables).
  *
- * Date range with populated data on dev: 01 Oct 2026 -> 07 Dec 2026
- * (the default range from configURL DashboardToday is May 2026, where uptime
- * and breakdowns are 0).
+ * Dates come from envConfig.equipmentDashboard (the app's default range may have no data).
  */
-const DATA_FROM = new Date(2026, 9, 1); // 01/10/2026
-const DATA_TO = new Date(2026, 11, 7); // 07/12/2026
+const toLocalDate = (ymd: string) => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const DATA_FROM = toLocalDate(envConfig.equipmentDashboard.fromDate);
+const DATA_TO = toLocalDate(envConfig.equipmentDashboard.toDate);
 
 const CHARTS = [
   'uptimeDonutDiv',
@@ -81,7 +83,7 @@ test.describe('Equipment Dashboard UI @smoke', () => {
     // Wait for initial load so site filter (`sitesReady`) finishes before applying our date range.
     const initialLoad = page.waitForResponse(
       (r) => r.url().startsWith(envConfig.apiURL) && r.url().includes('Machines/getEquipmentDashboardData'),
-      { timeout: envConfig.timeouts.api },
+      { timeout: envConfig.timeouts.appLoad },
     );
     await eqPage.open();
     await initialLoad;

@@ -29,6 +29,18 @@ export const envConfig = {
     dataCenters: (env.DATA_CENTERS ?? 'PRE:PRE.ARA,PRE:PRE.PNGA').split(','),
   },
 
+  /** Advanced Analytics -> Anomalies (Efficiency + Condition-Based Alerts). FDD Activities uses no dates. */
+  anomalies: {
+    fromDate: '2026-10-01',  //YYYY-MM-DD
+    toDate: '2026-11-30',    //YYYY-MM-DD
+  },
+
+  /** Equipments Dashboard (#/new-equipment-dashboard). */
+  equipmentDashboard: {
+    fromDate: '2026-10-01',  //YYYY-MM-DD
+    toDate: '2026-12-07',    //YYYY-MM-DD
+  },
+
   /** Real-Time Monitoring -> Historical Data (Monthly); dates are the app's default (last 7 days). */
   realTimeMonitoring: {
     nodeName: 'Chiller-MDC1003',

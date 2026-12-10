@@ -3,35 +3,28 @@ import { test, expect } from '../fixtures/fixtures';
 import { authFiles, envConfig } from '../../config/env.config';
 import { loadSession } from '../utils/authUtils';
 import { isoDay } from '../utils/dateUtils';
-import { AnomaliesPage } from '../pages/AnomaliesPage';
+import { AnomaliesPage, type AnomaliesTab } from '../pages/AnomaliesPage';
 
 /**
  * Advanced Analytics -> Anomalies UI tests (`#/advance-analytics`), minimal smoke:
  * KPI cards visible + the data list/table below them visible, for each tab.
  *
- * Date range with data on dev (checked against the API on 07-Dec-2026):
- *   01 Oct 2026 -> 30 Nov 2026
- *   - Efficiency Alerts   (AdvancedAlert/get-advance-alerts): 70 alerts (Oct 55 + Nov 15)
- *   - Condition-Based     (Dashboard/GetViolationsdata):      44 violations
- * The default range (last 7 days) has NO efficiency alerts, so the range is set explicitly.
- * FDD Activities has no default date filter (payload sends fromDate/toDate = null) and
- * already returns data, so it is tested with its defaults.
+ * Dates come from envConfig.anomalies (the default last-7-days range may have no alerts).
+ * FDD Activities has no date filter, so it is tested with its defaults.
  */
-const DATA_FROM = new Date(2026, 9, 1); // 01/10/2026
-const DATA_TO = new Date(2026, 10, 30); // 30/11/2026
+const toLocalDate = (ymd: string) => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const DATA_FROM = toLocalDate(envConfig.anomalies.fromDate);
+const DATA_TO = toLocalDate(envConfig.anomalies.toDate);
 
-const EFFICIENCY_KPIS = ['Total Alerts', 'Active Alerts', 'Acknowledged Alerts', 'Closed Alerts', 'BMS Alerts'];
-const CONDITION_KPIS = [
-  'Total Alerts',
-  'Critical',
-  'High',
-  'Medium',
-  'Low',
-  'Total FDD Created',
-  'Total FDD Closed',
-  'Total Violation Prediction',
-];
-const FDD_KPIS = ['Total', 'Completed', 'Open', 'Overdue'];
+// KPI card ids per tab (id = anomalies-kpi-<tab>-<key>). Add/remove a key when a card is added/removed.
+const KPI_IDS: Record<AnomaliesTab, string[]> = {
+  efficiency: ['total', 'active', 'acknowledged', 'closed', 'bms'],
+  condition: ['total', 'critical', 'high', 'medium', 'low', 'fdd-created', 'fdd-closed', 'violation-prediction'],
+  fdd: ['total', 'completed', 'open', 'overdue'],
+};
 
 test.describe('Anomalies UI @smoke', () => {
   let context: BrowserContext;
@@ -53,13 +46,29 @@ test.describe('Anomalies UI @smoke', () => {
       { timeout: envConfig.timeouts.api },
     );
 
-  const expectKpiCards = async (labels: string[]) => {
-    await expect(anomaliesPage.kpiCards).toHaveCount(labels.length);
-    for (const label of labels) {
-      await expect(anomaliesPage.kpiCard(label), `KPI card "${label}" should be visible`).toBeVisible();
-      await expect(anomaliesPage.kpiValue(label), `KPI "${label}" must be non-negative`).toHaveText(/^\s*\d[\d,]*\s*$/);
-      expect(await anomaliesPage.kpiNumber(label), `KPI "${label}" must be >= 0`).toBeGreaterThanOrEqual(0);
+  // Checked by id only (no label text), so renamed titles/cards don't break the tests.
+  const expectTitle = async (tab: AnomaliesTab) => {
+    await expect(anomaliesPage.title(tab), `Title of "${tab}" tab should be visible`).toBeVisible({
+      timeout: envConfig.timeouts.api,
+    });
+    await expect(anomaliesPage.title(tab)).not.toBeEmpty();
+  };
+
+  // Every card id from KPI_IDS must be visible with a value >= 0, and no extra cards.
+  const expectKpiCards = async (tab: AnomaliesTab) => {
+    const keys = KPI_IDS[tab];
+    for (const key of keys) {
+      const card = anomaliesPage.kpiCard(tab, key);
+      await expect(card, `KPI card #anomalies-kpi-${tab}-${key} should be visible`).toBeVisible({
+        timeout: envConfig.timeouts.api,
+      });
+      await expect(anomaliesPage.kpiValue(tab, key), `KPI "${tab}-${key}" must be a number >= 0`).toHaveText(
+        /^\s*\d[\d,]*\s*$/,
+      );
     }
+    await expect(anomaliesPage.kpiCards(tab), `"${tab}" tab should have exactly ${keys.length} KPI cards`).toHaveCount(
+      keys.length,
+    );
   };
 
   test.beforeAll(async ({ browser }) => {
@@ -97,8 +106,8 @@ test.describe('Anomalies UI @smoke', () => {
   });
 
   test('Efficiency Alerts - KPIs and alerts visible', async () => {
-    await anomaliesPage.selectTab('Efficiency Alerts');
-    await expect(anomaliesPage.dashboardTitle).toContainText('Efficiency Alerts Dashboard');
+    await anomaliesPage.selectTab('efficiency');
+    await expectTitle('efficiency');
 
     await anomaliesPage.setDateRange(DATA_FROM, DATA_TO);
     const alertsResponse = waitForDatedRequest('AdvancedAlert/get-advance-alerts');
@@ -109,7 +118,7 @@ test.describe('Anomalies UI @smoke', () => {
     const body = (await response.json()) as { Count: number };
     expect(body.Count, `get-advance-alerts should return alerts for ${isoDay(DATA_FROM)}..${isoDay(DATA_TO)}`).toBeGreaterThan(0);
 
-    await expectKpiCards(EFFICIENCY_KPIS);
+    await expectKpiCards('efficiency');
 
     await expect(anomaliesPage.recentAlertsList).toBeVisible({ timeout: envConfig.timeouts.api });
     await expect(anomaliesPage.recentAlertItems.first()).toBeVisible();
@@ -117,14 +126,14 @@ test.describe('Anomalies UI @smoke', () => {
 
     expect(failedResponses, 'Efficiency Alerts should load without >= 400 API errors').toEqual([]);
     console.log(
-      `[Anomalies UI] Efficiency -> API Count=${body.Count}, Total KPI=${await anomaliesPage.kpiNumber('Total Alerts')}, ` +
+      `[Anomalies UI] Efficiency -> API Count=${body.Count}, KPI cards=${await anomaliesPage.kpiCards('efficiency').count()}, ` +
         `ListItems=${await anomaliesPage.recentAlertItems.count()}`,
     );
   });
 
   test('Condition-Based Alerts - KPIs and table visible', async () => {
-    await anomaliesPage.selectTab('Condition-Based Alerts');
-    await expect(anomaliesPage.dashboardTitle).toContainText('Alerts Dashboard');
+    await anomaliesPage.selectTab('condition');
+    await expectTitle('condition');
 
     await anomaliesPage.setDateRange(DATA_FROM, DATA_TO);
     const violationsResponse = waitForDatedRequest('Dashboard/GetViolationsdata');
@@ -135,7 +144,7 @@ test.describe('Anomalies UI @smoke', () => {
     const body = (await response.json()) as { violationCount: { totalViolations: number }; violations: unknown[] };
     expect(body.violationCount.totalViolations, 'GetViolationsdata should return violations').toBeGreaterThan(0);
 
-    await expectKpiCards(CONDITION_KPIS);
+    await expectKpiCards('condition');
 
     await expect(anomaliesPage.violationsTable).toBeVisible({ timeout: envConfig.timeouts.api });
     await expect(anomaliesPage.violationsRows.first()).toBeVisible();
@@ -152,8 +161,8 @@ test.describe('Anomalies UI @smoke', () => {
       (r) => r.url().startsWith(envConfig.apiURL) && r.url().includes('taskModels/getAll'),
       { timeout: envConfig.timeouts.api },
     );
-    await anomaliesPage.selectTab('FDD Activities');
-    await expect(anomaliesPage.dashboardTitle).toContainText('FDD Activities Dashboard');
+    await anomaliesPage.selectTab('fdd');
+    await expectTitle('fdd');
 
     const response = await tasksResponse;
     expect(response.status()).toBe(200);
@@ -162,11 +171,11 @@ test.describe('Anomalies UI @smoke', () => {
 
     await expect(anomaliesPage.fddTable).toBeVisible({ timeout: envConfig.timeouts.api });
     await expect(anomaliesPage.fddRows.first()).toBeVisible({ timeout: envConfig.timeouts.api });
-    await expectKpiCards(FDD_KPIS);
+    await expectKpiCards('fdd');
 
     expect(failedResponses, 'FDD Activities should load without >= 400 API errors').toEqual([]);
     console.log(
-      `[Anomalies UI] FDD -> API Total=${body.Total}, Total KPI=${await anomaliesPage.kpiNumber('Total')}, ` +
+      `[Anomalies UI] FDD -> API Total=${body.Total}, KPI cards=${await anomaliesPage.kpiCards('fdd').count()}, ` +
         `VisibleRows=${await anomaliesPage.fddRows.count()}`,
     );
   });

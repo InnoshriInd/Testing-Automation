@@ -20,7 +20,8 @@ const MAX_3D_DRAW_WAIT_MS = 5_000;
 /** AI Alerts tab: fixed date range. */
 const AI_ALERTS_FROM = new Date(2026, 0, 1); // 01/01/2026
 const AI_ALERTS_TO = new Date(2026, 11, 8); // 08/12/2026
-const AI_ALERT_KPIS = ['Total Alerts', 'Active Alerts', 'Acknowledged Alerts', 'Closed Alerts', 'BMS Alerts'] as const;
+// Same cards as Anomalies -> Efficiency Alerts: ids #anomalies-kpi-efficiency-<key>.
+const AI_ALERT_KPI_IDS = ['total', 'active', 'acknowledged', 'closed', 'bms'] as const;
 
 test.describe('Equipment Details UI @smoke', () => {
   let context: BrowserContext;
@@ -205,8 +206,8 @@ test.describe('Equipment Details UI @smoke', () => {
     });
 
     test('KPI cards are visible', async () => {
-      for (const label of AI_ALERT_KPIS) {
-        await expect(alertsPage.kpiCard(label), `KPI card "${label}" should be visible`).toBeVisible();
+      for (const key of AI_ALERT_KPI_IDS) {
+        await expect(alertsPage.kpiCard('efficiency', key), `KPI card #anomalies-kpi-efficiency-${key} should be visible`).toBeVisible();
       }
     });
 

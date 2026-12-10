@@ -43,7 +43,7 @@ export class EquipmentDashboardPage {
   constructor(page: Page) {
     this.page = page;
     this.root = page.locator('app-new-equipment-dashboard');
-    this.pageTitle = this.root.locator('app-common-header').filter({ hasText: 'Equipments Dashboard' });
+    this.pageTitle = page.locator('#eq-dashboard-title');
 
     this.filterHeader = this.root.locator('mat-expansion-panel-header');
     this.filterIcon = this.filterHeader.locator('mat-icon', { hasText: 'filter_alt' });
