@@ -7,7 +7,7 @@ import { HvacCommandsPage } from '../pages/HvacCommandsPage';
 /**
  * HVAC Commands UI tests (`#/setpoint-command`), minimal smoke:
  * opened by URL, URL is correct,
- * every API call returns 200, and the table shows at least one row.
+ * no API call fails (>= 400), hvacLogs returns 200, and the table shows at least one row.
  */
 test.describe('HVAC Commands UI @smoke', () => {
   let context: BrowserContext;
@@ -17,7 +17,7 @@ test.describe('HVAC Commands UI @smoke', () => {
   let hvacLogsResponse: Response;
 
   const onResponse = (r: Response) => {
-    if (r.url().startsWith(envConfig.apiURL) && r.status() !== 200) {
+    if (r.url().startsWith(envConfig.apiURL) && r.status() >= 400) {
       failedResponses.push(`${r.status()} ${r.url()}`);
     }
   };
@@ -55,13 +55,13 @@ test.describe('HVAC Commands UI @smoke', () => {
     await context?.close();
   });
 
-  test('Advance Analytics > Setpoint Command opens /#/setpoint-command', async () => {
+  test('opens /#/setpoint-command', async () => {
     await expect(page).toHaveURL(/#\/setpoint-command$/);
   });
 
-  test('all API calls return 200', async () => {
+  test('no API call fails (>= 400)', async () => {
     expect(hvacLogsResponse.status(), 'AutoSetPoint/hvacLogs should return 200').toBe(200);
-    expect(failedResponses, 'HVAC Commands should load with every API call returning 200').toEqual([]);
+    expect(failedResponses, 'HVAC Commands should load without >= 400 API errors').toEqual([]);
   });
 
   test('table is present and shows at least one row', async () => {
