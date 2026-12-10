@@ -11,6 +11,7 @@
 import './home.spec';
 import './real-time-monitoring.spec';
 import './anomalies.spec';
+import './analysis.spec';
 import './equipment-dashboard.spec';
 import './hvac-commands.spec';
 import './equipment-details.spec';
